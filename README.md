@@ -1,11 +1,18 @@
 # Crimson Accord Command Centre
 
-Mobile-friendly static starter for the Crimson Accord Warhammer 40,000 archive.
+Mobile-friendly Crimson Accord archive, deployed as a static site on Vercel and backed by Supabase.
 
-Includes a crimson/black/gold command-centre design, separate Blood Hunters, Rainbow Wardens and Death Company identity, seeded miniature records, the 50-paint inventory, painting recipes, and sections for wishlist, battles and gallery.
+## Features
+- Public, live archive for the miniature collection, chapter assignments, paint inventory, painting recipes, battles, wishlist and gallery.
+- Supabase persistence: edits sync across devices rather than remaining in browser local storage.
+- Owner-only editing through Supabase passwordless email sign-in.
+- Public gallery images in the `crimson-gallery` storage bucket.
+- Responsive dark crimson, black, gold, pink and purple design.
 
-## Important status
-This is an initial front-end starter. Records currently use browser local storage, so changes are local to that browser. Supabase schema is supplied separately but is not yet connected. Private owner authentication, cross-device persistent database sync, photo storage, and AI-mediated updates must be configured before treating it as a production site. Never place a Supabase secret/service-role key in browser code.
+## Data and security
+The production app uses the existing `models`, `chapters`, `paints` and `battles` tables, plus `wishlist`, `gallery`, `painting_recipes` and an `app_owners` allowlist. Row-level security is enabled. Anonymous visitors can read the archive; writes are restricted to the allowlisted authenticated owner. The browser contains only the Supabase publishable key. Never place a service-role or secret key in client code.
 
-## Vercel
-Import this repository, set Framework Preset to Other, Root Directory to `./`, leave build command blank, and deploy the root `index.html` as a static site.
+The owner allowlist is the verified GitHub account email for the repository owner. Owner sign-in sends a magic link to that address. The link returns to the website; Supabase Auth's Site URL / Redirect URLs should include the production Vercel domain if it is not already configured.
+
+## Deployment
+Vercel is connected to this GitHub repository. Commits to `main` should trigger a production deployment. The site is a static `index.html`; no build command is required.
