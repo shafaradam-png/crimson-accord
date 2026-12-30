@@ -85,7 +85,7 @@ async function remove(tableName,id){if(!confirm('Delete this record?'))return;co
 function render(){nav();$('#authState').textContent=owner?'Owner mode · '+user.email:'Public archive';let painted=models.filter(m=>m.painting_status==='painted').reduce((a,m)=>a+m.quantity,0),painting=models.filter(m=>m.painting_status==='in_progress').reduce((a,m)=>a+m.quantity,0),unpainted=models.filter(m=>m.painting_status==='unpainted').reduce((a,m)=>a+m.quantity,0),out='';
 if(page==='overview')out=`
 <section class="landing-hero">
- <img class="landing-ancient" src="/143CFB17-59A0-4D43-8143-0080786FBE33.png" alt="The Crimson Accord Ancient raising the winged blood-drop banner as Blood Hunters and Rainbow Wardens defend the hill against Orks">
+ <img class="landing-ancient" src="/2A16E577-8404-42EC-92BE-76C1E79EBE82.png" alt="The Crimson Accord Ancient raising the winged blood-drop banner as Blood Hunters and Rainbow Wardens defend the hill against Orks">
  <div class="landing-shade"></div><div class="landing-copy"><div class="eyebrow">THE ARCHIVE OF VARKOR AND AURORA</div><h1>The Crimson Accord</h1><p>Two Chapters. One Oath. Bound by blood, divided by purpose, united in the legacy of Sanguinius.</p><div class="landing-actions"><button data-goto="lore">Enter the lore</button><button data-goto="collection">View the armoury</button></div></div>
  <div class="landing-caption">THE ANCIENT OF THE ACCORD · THE OATH MADE MANIFEST</div>
 </section>
