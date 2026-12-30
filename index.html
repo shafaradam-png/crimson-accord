@@ -32,6 +32,27 @@ input,select,textarea{font:13px system-ui;border-radius:2px;background:#0d0b0e;b
 .gallery .card{padding:12px}.gallery img{border-radius:1px;border:1px solid #6a5237}footer{font:10px system-ui;letter-spacing:.25em;color:#b69a6a;padding:28px;border-top:1px solid #58452d;background:#09090b}
 @media(max-width:700px){.hero{min-height:0}.hero:before{right:-45px;font-size:210px}.brand{font-size:12px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}nav{top:73px;overflow-x:auto;flex-wrap:nowrap}nav button{white-space:nowrap}}
 
+
+/* Codex archive and secure sign-in */
+.codex-lead{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(240px,.8fr);gap:20px;align-items:stretch;margin:18px 0 30px}
+.codex-plate{position:relative;min-height:260px;display:flex;flex-direction:column;justify-content:end;padding:26px;border:1px solid #8b7049;background:radial-gradient(ellipse at 75% 20%,#69404a 0,#28151e 35%,#0e0c10 76%);overflow:hidden}
+.codex-plate:before{content:'✦';position:absolute;right:5%;top:0;font-size:180px;color:#d6b36d18}
+.codex-plate:after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--red),var(--gold),var(--pink),var(--purple))}
+.codex-plate h2{position:relative;font:clamp(27px,4vw,42px) Georgia;color:#f1dfbd;margin:8px 0}
+.codex-plate p{position:relative;color:#d0c2b7;max-width:650px}
+.codex-index{border:1px solid #59452f;background:linear-gradient(145deg,#20171c,#0d0b0f);padding:20px}
+.codex-index h3{font:22px Georgia;color:#e9d8b7;margin:0 0 12px}
+.codex-index a{display:block;padding:10px 0;border-bottom:1px solid #493a2d;color:#d9c5a1;text-decoration:none;font:12px system-ui;letter-spacing:.06em}
+.codex-index a:hover{color:#fff}
+.codex-quote{margin:22px 0;padding:20px 24px;border-left:3px solid var(--gold);background:#171116;font:italic 20px/1.5 Georgia;color:#ead8b5}
+.codex-rule{height:1px;background:linear-gradient(90deg,transparent,#80613d,transparent);margin:30px 0}
+.authveil{position:fixed;inset:0;z-index:20;background:#050406e8;display:grid;place-items:center;padding:18px}
+.authbox{width:min(460px,100%);padding:25px;border:1px solid var(--gold);background:linear-gradient(145deg,#251820,#0d0b0f);box-shadow:0 20px 80px #000b}
+.authbox h2{font:27px Georgia;color:#efdfc0;margin:0 0 8px}
+.authbox p{color:#b9b0a5;font:13px/1.6 system-ui}
+.authbox .status{margin:10px 0;min-height:36px}
+.authbox button{margin:8px 8px 0 0}
+@media(max-width:700px){.codex-lead{grid-template-columns:1fr}.codex-plate{min-height:210px}}
 </style></head><body><header><div class="sigil" aria-label="Crimson Accord blood-drop and wings"></div><div class="brand">CRIMSON ACCORD<small>COMMAND ARCHIVE</small></div><div id="authState">Public archive</div></header><nav id="nav"></nav><main id="app"><div class="empty">Loading the archive…</div></main><footer>THE CRIMSON ACCORD · TWO CHAPTERS · ONE OATH</footer>
 <script>
 const SUPABASE_URL='https://lmgzoskcwugobrlvndof.supabase.co',SUPABASE_KEY='sb_publishable_58nvPecEHoJro0Wfl2pIUA_ev2HnslC';
@@ -65,7 +86,29 @@ if(owner){$('#addModel')?.addEventListener('click',()=>editor('model'));$('#addP
 }
 async function uploadGallery(ev){const file=ev.target.files[0];if(!file)return;const name=Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error}=await db.storage.from('crimson-gallery').upload(name,file,{upsert:false});if(error){alert(error.message);return}const {data}=db.storage.from('crimson-gallery').getPublicUrl(name);const title=prompt('Title for this image?',file.name)||file.name;const ins=await db.from('gallery').insert({title,image_url:data.publicUrl});if(ins.error)alert(ins.error.message);await load()}
 async function authState(){const {data}=await db.auth.getSession();user=data.session?.user||null;owner=!!user&&user.email?.toLowerCase()==='shafaradam@gmail.com';if(user&&!owner){await db.auth.signOut();user=null;owner=false;alert('This account is not authorised to edit the Crimson Accord archive.')}render()}
-function authPanel(){const email=prompt('Owner email address');if(!email)return;db.auth.signInWithOtp({email:email.trim(),options:{emailRedirectTo:'https://crimson-accord.vercel.app/'}}).then(({error})=>alert(error?error.message:'Check your email for the secure sign-in link.'))}
+function authPanel(){
+if($('#authveil'))return;
+document.body.insertAdjacentHTML('beforeend',`<div class="authveil" id="authveil"><section class="authbox"><div class="eyebrow">OWNER ACCESS · SECURE AUTHENTICATION</div><h2>Enter the archive</h2><p>A one-time sign-in link will be sent to the archive owner's registered email address. Repeated requests are held back to avoid triggering the email provider's rate limit.</p><form id="authform"><label for="ownerEmail">Owner email</label><input id="ownerEmail" type="email" autocomplete="email" required value="shafaradam@gmail.com"><div class="status" id="authMessage" role="status"></div><button id="authSend" type="submit">Send secure link</button><button type="button" id="authClose">Close</button></form></section></div>`);
+const veil=$('#authveil'),form=$('#authform'),send=$('#authSend'),msg=$('#authMessage');
+$('#authClose').onclick=()=>veil.remove();
+form.onsubmit=async ev=>{
+ev.preventDefault();
+const email=$('#ownerEmail').value.trim().toLowerCase();
+if(email!=='shafaradam@gmail.com'){msg.textContent='This email address is not authorised for owner access.';return}
+const until=Number(sessionStorage.getItem('ca_magic_until')||0),now=Date.now();
+if(until>now){msg.textContent='Please wait '+Math.ceil((until-now)/1000)+' seconds before requesting another link.';return}
+send.disabled=true;msg.textContent='Sending one secure link…';
+const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:'https://crimson-accord.vercel.app/',shouldCreateUser:false}});
+if(error){
+const limited=error.status===429||error.code==='over_email_send_rate_limit'||/rate limit|too many requests/i.test(error.message||'');
+msg.textContent=limited?'Supabase has temporarily rate-limited outgoing email. The page is now preventing repeat requests, but delivery needs custom SMTP configured in the Supabase project. Please wait for the provider limit to reset.':'Could not send the link: '+error.message;
+send.disabled=false;return;
+}
+sessionStorage.setItem('ca_magic_until',String(Date.now()+60000));
+msg.textContent='Link requested. Check the inbox and spam folder. Do not request another link unless the first one has expired.';
+send.textContent='Link requested';send.disabled=true;
+};
+}
 $('#authState').style.cursor='pointer';$('#authState').title='Owner sign-in / sign-out';$('#authState').onclick=async()=>{if(owner){await db.auth.signOut();user=null;owner=false;render()}else authPanel()};
 db.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;owner=!!user&&user.email?.toLowerCase()==='shafaradam@gmail.com';render()});
 (async()=>{await authState();await load()})();
